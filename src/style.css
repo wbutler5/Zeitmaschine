@@ -1,0 +1,31 @@
+/* Global base only. The screen's own styles come from src/view.ts (ported from the design). */
+
+/* Barlow Condensed SemiBold, self-hosted so it works offline. License: public/fonts/OFL.txt */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url('./fonts/barlow-condensed-600-latin.woff2') format('woff2');
+}
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0F1C2E;
+  overflow: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Keyboard focus: 2px yellow outline, 3px offset. */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid #FFD23F; outline-offset: 3px; }
+
+/* Pressed: scale to 96% (transition set per button in view.ts). */
+button:not([data-r="digits"]):active { scale: 0.96; }
