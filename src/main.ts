@@ -56,29 +56,54 @@ function render() {
   });
 }
 
+const FLIP_MS = 200; // top falls 85ms + bottom lands 95ms, plus slack
+
 function syncFlips(secs: number) {
   const p = parts(secs);
   const keys: CardKey[] = p.h ? ['h', 'm', 's'] : ['m', 's'];
   if (Object.keys(flips).join() !== keys.join()) {
     flips = {};
-    for (const k of keys) flips[k] = { cur: p[k]!, prev: p[k]!, phase: 3, tok: 0 };
+    for (const k of keys) flips[k] = { cur: p[k]!, prev: p[k]!, phase: 3, tok: 0, at: 0 };
     return;
   }
-  for (const k of keys) if (flips[k]!.cur !== p[k]) flip(k, p[k]!);
+  const now = performance.now();
+  for (const k of keys) {
+    const f = flips[k]!;
+    if (f.cur !== p[k]) flip(k, p[k]!);
+    // Phase follows the clock, not callbacks: a flip older than its length is done.
+    else if (f.phase !== 3 && now - f.at > FLIP_MS + 100) f.phase = 3;
+  }
 }
 
-/** Every number change flips: top half falls (85ms), bottom lands (95ms). */
+/** Every number change flips: top half falls (85ms), bottom lands (95ms).
+ *  A new value mid-flip replaces the old flip; hidden tabs skip the animation. */
 function flip(k: CardKey, val: string) {
   const c = flips[k]!;
   const tok = c.tok + 1;
-  flips[k] = { cur: val, prev: c.cur, phase: 0, tok };
+  if (document.visibilityState === 'hidden') {
+    flips[k] = { cur: val, prev: val, phase: 3, tok, at: 0 };
+    return;
+  }
+  flips[k] = { cur: val, prev: c.cur, phase: 0, tok, at: performance.now() };
+  // Phases only move forward, so late callbacks (e.g. rAF held back in a
+  // background tab) can never rewind a finished flip.
   const go = (phase: Flip['phase']) => {
     const x = flips[k];
-    if (x && x.tok === tok) { x.phase = phase; render(); }
+    if (x && x.tok === tok && x.phase < phase) { x.phase = phase; render(); }
   };
   requestAnimationFrame(() => requestAnimationFrame(() => go(1)));
   setTimeout(() => go(2), 105);
-  setTimeout(() => go(3), 200);
+  setTimeout(() => go(3), FLIP_MS);
+}
+
+/** Back from a hidden tab or another window: end every flip without animation. */
+function snapFlips() {
+  for (const f of Object.values(flips)) {
+    if (!f) continue;
+    f.tok++;
+    f.prev = f.cur;
+    f.phase = 3;
+  }
 }
 
 // ---- state changes ----
@@ -226,6 +251,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     if (isTouchDevice()) setState(hide(state, now));
   } else {
+    snapFlips();
     setState(show(state, now));
     setState(tick(state, now));
     render();
@@ -235,6 +261,7 @@ document.addEventListener('visibilitychange', () => {
 // Any tap keeps sound unlocked (iOS can suspend audio after the app was hidden).
 window.addEventListener('pointerdown', unlockAudio, { passive: true });
 
+window.addEventListener('focus', () => { snapFlips(); render(); });
 window.addEventListener('resize', render);
 document.fonts?.ready.then(render);
 render();

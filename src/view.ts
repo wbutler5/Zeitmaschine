@@ -9,7 +9,10 @@ const T = {
   chipText: '#E8EDF3', chipSel: '#FFD23F', slot: '#4A5A70',
   startBg: '#FFD23F', startFg: '#0F1C2E', stopBg: '#E8EDF3', stopFg: '#0F1C2E', resetBorder: '#33445C', resetIcon: '#E8EDF3',
   alarm: '#FFD23F', alarmText: '#0F1C2E', alarmBtnBg: '#0F1C2E', alarmBtnFg: '#FFD23F',
-  font: "'Barlow Condensed', sans-serif", dw: 600, wf: 0.47, ui: "'Barlow Condensed', sans-serif", uw: 600, ls: 0.01,
+  font: "'Barlow Condensed', sans-serif", dw: 600,
+  // Barlow digits sit 0.05em below the line box centre (ascent 1.0, descent 0.2,
+  // digit ink 0.705 tall on the baseline). Lift them so the split cuts their middle.
+  dy: 0.05, wf: 0.47, ui: "'Barlow Condensed', sans-serif", uw: 600, ls: 0.01,
   shadow: '0 10px 24px rgba(0,0,0,0.45)',
 };
 
@@ -24,7 +27,7 @@ const CHIPS = [
 const PRESS = 'scale 80ms ease-out';
 
 export type CardKey = 'h' | 'm' | 's';
-export interface Flip { cur: string; prev: string; phase: 0 | 1 | 2 | 3; tok: number }
+export interface Flip { cur: string; prev: string; phase: 0 | 1 | 2 | 3; tok: number; at: number }
 
 export interface ViewInput {
   W: number; H: number; sT: number; sB: number; sL: number; sR: number;
@@ -146,10 +149,10 @@ export class View {
       shownKeys.add(key);
       const el = this.cards[key];
       const val = p[key] ?? '';
-      const fl = flips[key] ?? { cur: val, prev: val, phase: 3, tok: 0 };
+      const fl = flips[key] ?? { cur: val, prev: val, phase: 3, tok: 0, at: 0 };
       const hh = Math.floor(h / 2) - 1;
       const r = Math.max(4, Math.round(h * 0.055));
-      const txt = `display: block; height: ${2 * hh + 2}px; line-height: ${2 * hh + 2}px; text-align: center; font-size: ${Math.round(fs)}px; font-family: ${T.font}; font-weight: ${T.dw}; color: ${dim ? T.digitDim : T.digit}; font-variant-numeric: tabular-nums; letter-spacing: ${T.ls}em; white-space: nowrap;`;
+      const txt = `display: block; height: ${2 * hh + 2}px; line-height: ${2 * hh + 2}px; text-align: center; font-size: ${Math.round(fs)}px; font-family: ${T.font}; font-weight: ${T.dw}; color: ${dim ? T.digitDim : T.digit}; font-variant-numeric: tabular-nums; letter-spacing: ${T.ls}em; white-space: nowrap; transform: translateY(-${T.dy}em);`;
       const upper = `display: block; position: absolute; left: 0; right: 0; top: 0; height: ${hh}px; overflow: hidden; background: ${T.flapTop}; border-radius: ${r}px ${r}px 0 0;`;
       const lower = `display: block; position: absolute; left: 0; right: 0; top: ${hh + 2}px; height: ${hh}px; overflow: hidden; background: ${T.flapBot}; border-radius: 0 0 ${r}px ${r}px;`;
       let topT = 'rotateX(0deg)', topTr = 'none', botT = 'rotateX(90deg)', botTr = 'none';
